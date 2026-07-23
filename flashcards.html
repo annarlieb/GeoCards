@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcards</title>
+<style>
+  :root{
+    --bg:#ffffff;
+    --panel:#f5f5f5;
+    --border:#dddddd;
+    --text:#1a1a1a;
+    --text-dim:#666666;
+    --accent:#2f6b4c;
+    --accent-bg:#e8f2ec;
+    --red:#a13b2c;
+    --red-bg:#f7e8e5;
+    --radius:4px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:24px 20px 60px;}
+  header.top{
+    display:flex;align-items:baseline;justify-content:space-between;
+    margin-bottom:20px;border-bottom:1px solid var(--border);
+    padding-bottom:12px;
+  }
+  header.top h1{font-size:20px;margin:0;font-weight:600;}
+  button{font-family:inherit;cursor:pointer;}
+  .btn{
+    background:var(--text);color:#fff;font-weight:500;font-size:14px;
+    padding:10px 18px;border-radius:var(--radius);border:none;
+  }
+  .btn:hover{background:#000;}
+  .btn:disabled{opacity:0.4;cursor:default;}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border);}
+  .btn.ghost:hover{background:var(--panel);}
+  .btn.small{padding:6px 12px;font-size:13px;}
+
+  /* ---- Home / tag picker ---- */
+  .home-sub{color:var(--text-dim);font-size:14px;margin:0 0 4px;}
+  .tag-row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px;}
+  .tag-chip{
+    display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:var(--radius);
+    font-size:13.5px;cursor:pointer;border:1px solid var(--border);
+    color:var(--text-dim);background:#fff;
+  }
+  .tag-chip:hover{border-color:#aaa;}
+  .tag-chip.active{background:var(--text);color:#fff;border-color:var(--text);}
+  .tag-chip .count{font-size:11px;opacity:0.7;}
+  .tag-chip.all-chip{font-weight:600;}
+  .home-panel{background:var(--panel);border-radius:var(--radius);padding:20px;border:1px solid var(--border);}
+  .home-controls{display:flex;align-items:center;justify-content:space-between;margin:6px 0 18px;}
+  .match-count{font-size:13px;color:var(--text-dim);}
+  .toggle{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-dim);}
+  .toggle input{accent-color:var(--accent);}
+  .empty-state{text-align:center;padding:50px 20px;color:var(--text-dim);}
+
+  /* ---- Study ---- */
+  .study-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+  .study-head .set-name{font-size:14px;color:var(--text-dim);}
+  .progress-bar{height:5px;border-radius:3px;background:var(--panel);overflow:hidden;margin:8px 0 18px;border:1px solid var(--border);}
+  .progress-fill{height:100%;background:var(--accent);}
+  .round-tag{font-size:13px;color:var(--text-dim);text-align:center;margin-bottom:10px;}
+  .stage{display:flex;justify-content:center;padding:6px 0 20px;}
+  .card{
+    width:100%;max-width:420px;min-height:260px;background:#fff;
+    border:1px solid var(--border);border-radius:var(--radius);
+    padding:24px;cursor:pointer;
+    display:flex;flex-direction:column;
+  }
+  .tag-pips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px;}
+  .tag-pip{font-size:11px;color:var(--text-dim);background:var(--panel);border:1px solid var(--border);padding:2px 7px;border-radius:var(--radius);}
+  .content{flex:1;display:flex;flex-direction:column;gap:14px;justify-content:center;}
+  .face{display:flex;flex-direction:column;gap:8px;}
+  .face-label{font-size:12px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.03em;}
+  .face-divider{width:100%;height:1px;background:var(--border);margin:2px 0;}
+  .card-img{max-width:100%;max-height:180px;object-fit:contain;border-radius:var(--radius);border:1px solid var(--border);}
+  .card-text{font-size:17px;line-height:1.5;white-space:pre-line;}
+  .tap-hint{text-align:center;color:var(--text-dim);font-size:12.5px;margin-top:12px;}
+  .judge-row{display:flex;gap:10px;justify-content:center;margin-top:14px;}
+  .judge-btn{
+    flex:1;max-width:200px;padding:12px;border-radius:var(--radius);font-weight:500;font-size:14px;
+    border:1px solid var(--border);
+  }
+  .judge-btn.right{background:var(--accent-bg);color:var(--accent);border-color:var(--accent);}
+  .judge-btn.wrong{background:var(--red-bg);color:var(--red);border-color:var(--red);}
+  .judge-btn:disabled{opacity:0.5;cursor:default;}
+  .flip-hint-row{text-align:center;color:var(--text-dim);font-size:13px;margin-top:6px;}
+  .summary{text-align:center;padding:40px 20px;}
+  .summary h2{font-size:20px;margin:0 0 10px;}
+  .summary p{color:var(--text-dim);font-size:14px;}
+  .hidden{display:none !important;}
+  @media (max-width:520px){
+    .home-controls{flex-direction:column;align-items:flex-start;gap:10px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <h1>Flashcards</h1>
+  </header>
+
+  <!-- HOME / TAG PICKER -->
+  <div id="screen-home">
+    <div id="homeArea"></div>
+  </div>
+
+  <!-- STUDY -->
+  <div id="screen-study" class="hidden">
+    <div class="study-head">
+      <button class="btn ghost small" id="backFromStudy">← Choose tags</button>
+      <span class="set-name" id="studySetName"></span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="round-tag" id="roundTag"></div>
+    <div id="studyBody"></div>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================================
+   ADD YOUR FLASHCARDS HERE.
+
+   Each card is an object with:
+     front   - text shown on the front (string, can be empty if using an image)
+     back    - text shown on the back
+     tags    - array of tag strings, e.g. ["properties"], used for filtering.
+               A card can have multiple tags. Leave out (or use []) for "untagged".
+     frontImage / backImage  - OPTIONAL. A URL to an image (or a pasted image
+               data URL). Leave out if you don't need an image on that side.
+
+   Add, remove, or edit cards freely below, then share this HTML file with
+   your students (email, Google Drive, your LMS, etc.) — they just open it
+   and study, no setup required.
+   ============================================================================ */
+
+const CARDS = [
+  { front: "Kite Properties (3)",
+    back: "- two distinct pairs of adjacent (touching) sides are ≅ (congruent)\n- diagonals are ⊥\n- (at least) one pair of opposite angles congruent",
+    tags: ["properties", "kite"] },
+  { front: "Trapezoid Properties (2)",
+    back: "- at least one pair of ∥ (parallel) sides\n- median of trapezoid: is parallel to the bases and 1/2 sum of bases",
+    tags: ["properties", "trapezoid"] },
+  { front: "Isosceles Trapezoid Properties (5)",
+    back: "- at least one pair of ∥ (parallel) sides\n- legs are ≅ (congruent)\n- base angles are ≅ (congruent)\n- diagonals are ≅ (congruent)\n- opposite angles are supplementary (add to 180)",
+    tags: ["properties", "trapezoid"] },
+  { front: "Parallelogram Properties (6)",
+    back: "- 2 sets of opp. sides are ∥ (parallel)\n- 2 sets of opp. sides are ≅ (congruent)\n- opposite angles are ≅\n- consecutive angles are supplementary (add to 180)\n- diagonals bisect each other\n- diagonals form 2 ≅ triangles",
+    tags: ["properties", "parallelogram"] },
+  { front: "Rectangle Properties (3)",
+    back: "- all 6 of the parallelogram properties\n- 4 right angles\n- diagonals are ≅ (congruent)",
+    tags: ["properties", "rectangle"] },
+  { front: "Rhombus Properties (4)",
+    back: "- all 6 of the parallelogram properties\n- four ≅ (congruent) sides\n- diagonals bisect angles\n- diagonals are ⊥ (perpendicular)",
+    tags: ["properties", "rhombus"] },
+  { front: "Square Properties (3)",
+    back: "- all 6 of the parallelogram properties\n- all 3 of the rectangle properties\n- all 4 of the rhombus properties",
+    tags: ["properties", "square"] },
+  // Example card with an image — replace the URL with your own:
+  // { front: "Identify this instrument", back: "Triple beam balance — used to measure mass.",
+  //   frontImage: "https://example.com/balance.jpg", tags: ["lab-tools"] },
+];
+
+/* ========================== app code below ========================== */
+(function(){
+  const $ = (id) => document.getElementById(id);
+  let selectedTags = new Set();
+  let shuffleOn = true;
+  let study = null;
+
+  function allTags(){
+    const set = new Set();
+    CARDS.forEach(c=>{
+      if(c.tags && c.tags.length){ c.tags.forEach(t=>set.add(t)); }
+      else { set.add('untagged'); }
+    });
+    return Array.from(set).sort((a,b)=> a==='untagged' ? 1 : b==='untagged' ? -1 : a.localeCompare(b));
+  }
+
+  function cardTags(c){
+    return (c.tags && c.tags.length) ? c.tags : ['untagged'];
+  }
+
+  function matchingCards(){
+    if(selectedTags.size === 0) return [];
+    return CARDS.filter(c => cardTags(c).some(t => selectedTags.has(t)));
+  }
+
+  function escapeHtml(s){
+    const d = document.createElement('div');
+    d.innerText = s || '';
+    return d.innerHTML;
+  }
+
+  function showScreen(name){
+    $('screen-home').classList.toggle('hidden', name!=='home');
+    $('screen-study').classList.toggle('hidden', name!=='study');
+  }
+
+  /* ---------------- Home ---------------- */
+  function renderHome(){
+    const area = $('homeArea');
+    if(CARDS.length === 0){
+      area.innerHTML = `<div class="empty-state">
+        No cards yet. Add some card objects to the CARDS list in this file to get started.
+      </div>`;
+      return;
+    }
+    const tags = allTags();
+    if(selectedTags.size === 0){ tags.forEach(t=>selectedTags.add(t)); } // default: all selected
+
+    const chipHtml = tags.map(tag=>{
+      const count = CARDS.filter(c=>cardTags(c).includes(tag)).length;
+      const active = selectedTags.has(tag);
+      return `<button class="tag-chip ${active?'active':''}" data-tag="${escapeHtml(tag)}">
+        ${escapeHtml(tag)} <span class="count">${count}</span>
+      </button>`;
+    }).join('');
+
+    area.innerHTML = `
+      <div class="home-panel">
+        <p class="home-sub">Choose which tags to study, or study everything.</p>
+        <div class="tag-row">
+          <button class="tag-chip all-chip" id="allChip">All cards</button>
+          ${chipHtml}
+        </div>
+        <div class="home-controls">
+          <label class="toggle"><input type="checkbox" id="shuffleToggle" ${shuffleOn?'checked':''}> Shuffle</label>
+          <span class="match-count" id="matchCount"></span>
+        </div>
+        <button class="btn" id="startStudyBtn">Start studying</button>
+      </div>
+    `;
+
+    updateMatchCount();
+
+    area.querySelectorAll('.tag-chip[data-tag]').forEach(chip=>{
+      chip.onclick = ()=>{
+        const tag = chip.dataset.tag;
+        if(selectedTags.has(tag)) selectedTags.delete(tag);
+        else selectedTags.add(tag);
+        renderHome();
+      };
+    });
+    $('allChip').onclick = ()=>{
+      if(selectedTags.size === tags.length){ selectedTags.clear(); }
+      else { tags.forEach(t=>selectedTags.add(t)); }
+      renderHome();
+    };
+    $('shuffleToggle').onchange = (e)=>{ shuffleOn = e.target.checked; };
+    $('startStudyBtn').onclick = startStudy;
+    updateStartBtn();
+  }
+
+  function updateMatchCount(){
+    const n = matchingCards().length;
+    const el = $('matchCount');
+    if(el) el.textContent = n===0 ? 'No cards match' : `${n} card${n===1?'':'s'} selected`;
+  }
+  function updateStartBtn(){
+    const btn = $('startStudyBtn');
+    if(btn) btn.disabled = matchingCards().length === 0;
+  }
+
+  /* ---------------- Study ---------------- */
+  function shuffleArr(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]]=[a[j],a[i]];
+    }
+    return a;
+  }
+
+  function startStudy(){
+    const cards = matchingCards();
+    if(cards.length === 0) return;
+    const tagLabel = selectedTags.size === allTags().length ? 'All cards' : Array.from(selectedTags).join(', ');
+    $('studySetName').textContent = tagLabel;
+    study = {
+      total: cards.length,
+      mastered: 0,
+      round: 1,
+      queue: shuffleOn ? shuffleArr(cards) : cards.slice(),
+      missed: [],
+      current: null,
+      flipped: false,
+      judged: false
+    };
+    showScreen('study');
+    nextCard();
+  }
+
+  $('backFromStudy').onclick = ()=>{
+    study = null;
+    renderHome();
+    showScreen('home');
+  };
+
+  function nextCard(){
+    if(study.queue.length === 0){
+      if(study.missed.length > 0){
+        study.round += 1;
+        study.queue = shuffleOn ? shuffleArr(study.missed) : study.missed.slice();
+        study.missed = [];
+      } else {
+        renderSummary();
+        return;
+      }
+    }
+    study.current = study.queue.shift();
+    study.flipped = false;
+    study.judged = false;
+    renderStudyBody();
+  }
+
+  function renderProgress(){
+    const pct = Math.round((study.mastered/study.total)*100);
+    $('progressFill').style.width = pct+'%';
+    $('roundTag').textContent = study.round === 1
+      ? `Round 1 — ${study.mastered}/${study.total} learned`
+      : `Round ${study.round} — reviewing ${study.total - study.mastered} left`;
+  }
+
+  function renderStudyBody(){
+    renderProgress();
+    const body = $('studyBody');
+    const c = study.current;
+    const frontImgHtml = c.frontImage ? `<img class="card-img" src="${c.frontImage}">` : '';
+    const frontTextHtml = c.front && c.front.trim() ? `<div class="card-text">${escapeHtml(c.front)}</div>` : (c.frontImage ? '' : '<div class="card-text">—</div>');
+    const backImgHtml = c.backImage ? `<img class="card-img" src="${c.backImage}">` : '';
+    const backTextHtml = c.back && c.back.trim() ? `<div class="card-text">${escapeHtml(c.back)}</div>` : (c.backImage ? '' : '<div class="card-text">—</div>');
+    const pips = cardTags(c).map(t=>`<span class="tag-pip">${escapeHtml(t)}</span>`).join('');
+    body.innerHTML = `
+      <div class="stage">
+        <div class="card" id="flipCard">
+          <div class="tag-pips">${pips}</div>
+          <div class="content">
+            <div class="face">
+              <span class="face-label">Front</span>
+              ${frontImgHtml}${frontTextHtml}
+            </div>
+            ${study.flipped ? `
+              <div class="face-divider"></div>
+              <div class="face">
+                <span class="face-label">Back</span>
+                ${backImgHtml}${backTextHtml}
+              </div>
+            ` : ''}
+          </div>
+          ${study.flipped ? '' : '<div class="tap-hint">Tap to reveal the back</div>'}
+        </div>
+      </div>
+      ${study.flipped ? `
+        <div class="judge-row">
+          <button class="judge-btn wrong" id="wrongBtn">Missed it</button>
+          <button class="judge-btn right" id="rightBtn">Got it</button>
+        </div>
+      ` : `<div class="flip-hint-row">Try to recall the answer, then tap the card to check.</div>`}
+    `;
+    $('flipCard').onclick = ()=>{
+      if(study.judged) return;
+      if(!study.flipped){ study.flipped = true; renderStudyBody(); }
+    };
+    if(study.flipped){
+      $('rightBtn').onclick = (e)=>{ e.stopPropagation(); judge(true); };
+      $('wrongBtn').onclick = (e)=>{ e.stopPropagation(); judge(false); };
+    }
+  }
+
+  function judge(isRight){
+    if(study.judged) return;
+    study.judged = true;
+    if(isRight){ study.mastered += 1; }
+    else { study.missed.push(study.current); }
+    nextCard();
+  }
+
+  function renderSummary(){
+    $('roundTag').textContent = '';
+    $('progressFill').style.width = '100%';
+    const body = $('studyBody');
+    body.innerHTML = `
+      <div class="summary">
+        <h2>All cards learned</h2>
+        <p>${study.total} card${study.total===1?'':'s'} mastered over ${study.round} round${study.round===1?'':'s'}.</p>
+        <div style="margin-top:18px;display:flex;gap:10px;justify-content:center;">
+          <button class="btn ghost" id="studyAgainBtn">Study again</button>
+          <button class="btn" id="doneStudyBtn">Choose different tags</button>
+        </div>
+      </div>
+    `;
+    $('studyAgainBtn').onclick = startStudy;
+    $('doneStudyBtn').onclick = ()=>{
+      study = null;
+      renderHome();
+      showScreen('home');
+    };
+  }
+
+  renderHome();
+})();
+</script>
+</body>
+</html>
